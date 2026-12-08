@@ -37,7 +37,7 @@ gaussiano e da mediana pioraram a AUC de forma significativa, inclusive na anál
 vertebral, o que indica que a rede depende da textura fina que a suavização remove.
 
 - Artigo (modelo SBC, 6 páginas): [paper_sbc/artigo.pdf](paper_sbc/artigo.pdf)
-- Apresentação: [slides/slides.pdf](slides/slides.pdf)
+- Apresentação: [slides/slides.pdf](slides/slides.pdf) (versão mais técnica: [slides/slides_completo.pdf](slides/slides_completo.pdf))
 - Repositório: https://github.com/alamo-unir/pdi-filtros-fraturas
 
 ## Técnicas de processamento de imagens implementadas
@@ -105,6 +105,7 @@ docker compose run --rm exp python scripts/grade_visual.py
 docker compose run --rm exp python scripts/analisar.py
 docker compose run --rm latex latexmk -pdf -cd paper_sbc/artigo.tex
 docker compose run --rm latex latexmk -pdf -cd slides/slides.tex
+docker compose run --rm latex latexmk -pdf -cd slides/slides_completo.tex
 ```
 
 1. `pytest` roda os testes dos filtros, das partições, das métricas e da estatística.
@@ -218,7 +219,7 @@ média do controle:
 | Caminho | Conteúdo |
 |---|---|
 | `paper_sbc/` | Artigo final no modelo SBC (`artigo.tex`, `refs_sbc.bib`, `artigo.pdf` e os arquivos de estilo da SBC) |
-| `slides/` | Apresentação em Beamer (`slides.tex`, `refs.bib`, `slides.pdf`) |
+| `slides/` | Apresentação em Beamer: `slides.pdf` (versão apresentada) e `slides_completo.pdf` (versão mais técnica) |
 | `fraturas-pibic-main.zip` | Repositório do projeto de iniciação científica, com a base de imagens de Ramos et al. (2022) |
 | `src/` | Código: filtros (`filtros.py`), dados e partições (`dados.py`), modelo (`modelo.py`), treino (`treino.py`), métricas (`metricas.py`), estatística (`analise.py`) |
 | `scripts/` | Etapas do experimento e a demonstração (`demo_parametros.py`) |

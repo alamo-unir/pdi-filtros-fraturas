@@ -31,6 +31,7 @@ ARQUIVOS = [
     "paper_sbc/artigo.tex", "paper_sbc/refs_sbc.bib", "paper_sbc/artigo.pdf",
     "paper_sbc/sbc-template.sty", "paper_sbc/sbc.bst",
     "slides/slides.tex", "slides/refs.bib", "slides/slides.pdf",
+    "slides/slides_completo.tex", "slides/slides_completo.pdf",
 ]
 IGNORAR = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", "*.tmp")
 

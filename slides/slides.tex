@@ -1,91 +1,59 @@
-% Apresentação — Processamento de Imagens (UNIR, 2026) — versão com texto corrido para leitura.
-% (A versão em tópicos está guardada em ../slides_v1_topicos/.)
-% Padrão visual: Madrid + whale, como os slides anteriores do autor. Duração-alvo: ~10 min.
+% Apresentação — versão para leitura (textos curtos e completos). Versão usada na apresentação.
+% A versão completa, mais técnica, está em slides_completo.tex.
 % Compilar (na raiz do projeto):
 %   docker compose run --rm latex latexmk -pdf -cd slides/slides.tex
-% Todos os números vêm de ../results/tabelas/ (numeros.tex, pgf_slides.tex), gerados por
-% scripts/analisar.py. Nada de resultado é digitado à mão aqui.
+% Os números vêm de ../results/tabelas/numeros.tex (gerado por scripts/analisar.py).
 
-\documentclass[10pt, aspectratio=169]{beamer}
+\documentclass[11pt, aspectratio=169]{beamer}
 
-% ==============================================================================
-% PACOTES
-% ==============================================================================
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[english,brazilian]{babel}
-\usepackage{amsmath, amssymb}
-\usepackage{booktabs}
+\usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{csquotes}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, calc}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta, positioning}
 \usepackage[style=abnt, backend=biber]{biblatex}
 \addbibresource{refs.bib}
 
 \graphicspath{{../results/figs/}}
 \input{../results/tabelas/numeros.tex}
-\input{../results/tabelas/pgf_slides.tex}
 
-% --- Tema ---
 \usetheme{Madrid}
 \usecolortheme{whale}
 \setbeamertemplate{navigation symbols}{}
 
-% --- Referências em ABNT: sem ícones e sem cores nas entradas ---
 \renewcommand*{\bibfont}{\scriptsize}
 \setbeamertemplate{bibliography item}{}
 \setbeamercolor{bibliography entry author}{fg=black}
 \setbeamercolor{bibliography entry title}{fg=black}
 \setbeamercolor{bibliography entry location}{fg=black}
 \setbeamercolor{bibliography entry note}{fg=black}
-\setlength{\bibitemsep}{0.6\baselineskip}
-\setlength{\bibhang}{0pt}
+\setlength{\bibitemsep}{0.5\baselineskip}
 
-% --- Cores usadas nos diagramas ---
 \definecolor{azul}{RGB}{31,78,140}
 \definecolor{verm}{RGB}{185,40,40}
 \definecolor{verde}{RGB}{30,125,60}
-% famílias de filtros (as mesmas das figuras do artigo)
-\definecolor{ctrl}{HTML}{666666}
-\definecolor{suav}{HTML}{257DE0}
-\definecolor{intens}{HTML}{F47230}
-\definecolor{hist}{HTML}{00B894}
-\definecolor{agu}{HTML}{F2A600}
 
-% --- Caixa de evento da linha do tempo ---
-\tikzset{ev/.style={draw, rounded corners, fill=#1!10, draw=#1!70!black, text width=3.6cm,
-    align=center, inner sep=4pt, minimum height=1.3cm}}
+% parágrafos com espaço entre eles (também dentro das colunas)
+\setlength{\parskip}{0.6em}
+\AddToHook{env/column/begin}{\setlength{\parskip}{0.6em}}
 
-% --- Estilo dos gráficos ---
-\pgfplotsset{
-    pdi/.style={
-        axis lines=left, axis line style={-Latex},
-        tick label style={font=\scriptsize}, label style={font=\scriptsize},
-        grid style={gray!20},
-        /pgf/number format/use comma, /pgf/number format/1000 sep={}},
-}
+\newcommand{\destaque}[1]{%
+    \begin{beamercolorbox}[sep=7pt,center,rounded=true]{title}#1\end{beamercolorbox}}
 
-% --- Texto corrido: espaço entre parágrafos (também dentro das colunas, que o Beamer zera) ---
-\setlength{\parskip}{0.7em}
-\AddToHook{env/column/begin}{\setlength{\parskip}{0.7em}}
+\tikzset{bl/.style={draw, rounded corners, fill=azul!10, draw=azul!70!black, align=center,
+                    minimum height=1.1cm, text width=2.1cm, inner sep=2pt, font=\scriptsize}}
 
-\newcommand{\fonte}[1]{\par\vspace{2pt}{\tiny\color{gray}Fonte: #1}}
-
-% ==============================================================================
-% METADADOS
-% ==============================================================================
 \title[Filtros de PDI e fraturas vertebrais]{Impacto de filtros de processamento de imagens\\
 na classificação de fraturas vertebrais em RM}
 \subtitle{Projeto final de Processamento de Imagens}
 \author[Á. Dantas]{Álamo Dantas Azevedo Nunes}
-\institute[UNIR]{Universidade Federal de Rondônia\\
-    Curso de Ciência da Computação\\[2pt]
+\institute[UNIR]{Universidade Federal de Rondônia -- Ciência da Computação\\[2pt]
     Processamento de Imagens -- Prof. Dr. Lucas Marques da Cunha}
-\date{\today}
+\date{2026}
 
 \begin{document}
 
@@ -93,508 +61,227 @@ na classificação de fraturas vertebrais em RM}
     \titlepage
 \end{frame}
 
-% ==============================================================================
-% CONTEXTO
-% ==============================================================================
-\section{Contexto}
+% =========================================================== CONTEXTO
+\begin{frame}{Contexto e motivação}
+    \begin{columns}[c]
+        \begin{column}{0.58\textwidth}
+            A osteoporose reduz a resistência óssea e aumenta o risco de fraturas por fragilidade,
+            causadas por traumas de baixa energia. A coluna vertebral está entre os locais mais
+            afetados \cite{borgstrom2020}.
 
-\begin{frame}{Contexto: fraturas por fragilidade}
-    \begin{columns}[T]
-        \begin{column}{0.56\textwidth}
-            A osteoporose altera a microestrutura do osso e torna o paciente suscetível a fraturas por
-            fragilidade, que são causadas por impactos de baixa energia \cite{porter2023}. A coluna
-            vertebral está entre os locais mais acometidos por esse tipo de fratura \cite{borgstrom2020}.
-
-            A densitometria óssea, exame mais usado nessa avaliação, identifica sozinha apenas cerca de
-            metade dessas fraturas \cite{ramos2022}. Por isso, a ressonância magnética de rotina, que
-            mostra a textura interna do osso, vem sendo estudada como complemento ao diagnóstico.
+            A densitometria óssea, exame padrão, identifica isoladamente apenas cerca de metade
+            dos pacientes que sofrem essas fraturas \cite{ramos2022}. Por isso, a ressonância
+            magnética de rotina tem sido estudada como fonte complementar de informação.
         \end{column}
-        \begin{column}{0.40\textwidth}
-            \begin{block}{A ponderação T2}
-                \small Na ressonância magnética, o contraste depende do tempo de relaxamento dos tecidos.
-                Na ponderação T2, os fluidos aparecem brilhantes e a gordura aparece escura
-                \cite{sprawls2000}. Este trabalho utiliza apenas imagens T2, que tiveram o melhor
-                desempenho no trabalho anterior.
+        \begin{column}{0.38\textwidth}
+            \begin{block}{Ponderação T2}
+                \small Na ponderação T2, líquidos aparecem claros e a gordura aparece escura. Este
+                trabalho utiliza apenas imagens T2, que tiveram o melhor desempenho no estudo
+                anterior do autor \cite{nunes2025}.
             \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
-\begin{frame}{Trabalhos anteriores}
+% =========================================================== ARTIGO SELECIONADO
+\begin{frame}{Artigo selecionado: Ramos et al. (2022)}
     \centering
-    \begin{tikzpicture}[font=\scriptsize]
-        \draw[-Latex, very thick, gray] (-0.3,0) -- (13.9,0);
-        \foreach \x/\a/\cor/\t in {
-            2.0/2022/gray/{\textbf{Ramos et al.}\\ CNN superam atributos radiômicos},
-            6.8/2025/azul/{\textbf{PIBIC do autor}\\ MobileNet em T2: AUC de 77,6\%},
-            11.6/2026/verm/{\textbf{Este trabalho}\\ MobileNet em T2 com 14 filtros}}{
-            \fill[\cor] (\x,0) circle (3pt);
-            \node[font=\footnotesize\bfseries, \cor!80!black] at (\x,-0.35) {\a};
-            \node[ev=\cor] at (\x,1.3) {\t};
-            \draw[\cor!70!black] (\x,0.1) -- (\x,0.63);
-        }
-    \end{tikzpicture}
-
-    \raggedright
-    \textcite{ramos2022} organizaram a base de imagens usada aqui e mostraram que redes neurais
-    convolucionais superam classificadores baseados em atributos radiômicos. Os autores sugerem que a
-    rede capta relações finas entre níveis de cinza que esses atributos não conseguem capturar.
-
-    No projeto de iniciação científica do autor \cite{nunes2025}, as ponderações T1 e T2 foram avaliadas
-    separadamente, e a MobileNet com imagens T2 obteve o melhor resultado. Em nenhum dos dois trabalhos,
-    porém, foi avaliado o efeito isolado de técnicas clássicas de processamento de imagens aplicadas
-    antes do treino.
-\end{frame}
-
-\begin{frame}{O artigo selecionado: Ramos et al. (2022)}
-    \centering
-    \begin{tikzpicture}[font=\scriptsize, node distance=3mm and 4mm,
-        bl/.style={draw, rounded corners, fill=azul!10, draw=azul!70!black, align=center,
-                   minimum height=1.0cm, text width=2.15cm, inner sep=2pt},
-        ml/.style={draw, rounded corners, fill=gray!10, draw=gray!70!black, align=center,
-                   minimum height=0.9cm, text width=4.6cm, inner sep=2pt},
-        dl/.style={draw, rounded corners, fill=verde!12, draw=verde!70!black, align=center,
-                   minimum height=0.9cm, text width=4.6cm, inner sep=2pt}]
-        \node[bl] (a) {RM lombar\\T1 e T2};
-        \node[bl, right=of a] (b) {Segmentação\\L1--L5};
-        \node[bl, right=of b] (c) {Fundo removido\\e níveis esticados\\para [1, 255]};
-        \node[ml, above right=0.5mm and 6mm of c.east, anchor=south west] (d)
-            {\textbf{Via tradicional}: 1.666 atributos de textura (coocorrência, \emph{run-length},
-             LBP\ldots) da imagem e de versões filtradas por LoG e \emph{wavelets} $\to$ SVM, KNN,
-             Extra Trees, QDA};
-        \node[dl, below right=0.5mm and 6mm of c.east, anchor=north west] (e)
-            {\textbf{Via profunda}: CNN pré-treinadas na ImageNet (Xception, MobileNet, DenseNet,
-             ResNet) recebem só a imagem normalizada};
+    \begin{tikzpicture}[node distance=4mm]
+        \node[bl] (a) {RM lombar\\(T1 e T2)};
+        \node[bl, right=of a] (b) {Segmentação\\das vértebras};
+        \node[bl, right=of b] (c) {Normalização\\dos níveis\\de cinza};
+        \node[bl, right=8mm of c, yshift=7mm, text width=3.6cm, fill=gray!10, draw=gray!70!black]
+            (d) {Atributos de textura\\+ classificadores clássicos};
+        \node[bl, right=8mm of c, yshift=-7mm, text width=3.6cm, fill=verde!12, draw=verde!70!black]
+            (e) {Redes neurais convolucionais\\pré-treinadas};
         \draw[-Latex, thick] (a) -- (b);
         \draw[-Latex, thick] (b) -- (c);
         \draw[-Latex, thick] (c.east) -- (d.west);
         \draw[-Latex, thick] (c.east) -- (e.west);
     \end{tikzpicture}
 
-    \raggedright\small
-    O artigo-base \cite{ramos2022} propôs uma base de fatias de RM de corpos vertebrais \emph{sem}
-    fratura, de mulheres com e sem fratura por fragilidade, e comparou as duas vias. As CNN foram
-    superiores, com AUC de 83,5\% a 89,8\%, contra no máximo 71,1\% da via tradicional.
-
-    Note que, no artigo, o processamento de imagens (LoG, \emph{wavelets}) só aparece na extração de
-    atributos; a CNN recebe a imagem apenas normalizada. Este trabalho \alert{estende} a via profunda:
-    reproduz o pipeline da MobileNet e insere, antes da rede, as técnicas clássicas estudadas na
-    disciplina.
-\end{frame}
-
-\begin{frame}{Objetivo e desenho do experimento}
-    \centering
-    \begin{beamercolorbox}[sep=9pt,center,rounded=true,shadow=true]{title}
-        Aplicar um filtro clássico antes do treino melhora ou piora a MobileNet?
-    \end{beamercolorbox}
-
     \raggedright
-    O objetivo deste trabalho é medir o efeito isolado de 14 filtros clássicos de processamento de
-    imagens sobre a classificação feita pela MobileNet. Para isso, o pipeline do trabalho anterior foi
-    repetido sem nenhuma alteração, e a única variável entre os experimentos foi o filtro aplicado às
-    imagens.
+    \textcite{ramos2022} organizaram uma base de imagens de vértebras sem fratura, de pacientes com e
+    sem fratura por fragilidade, e compararam duas abordagens de classificação. As redes neurais
+    obtiveram AUC de até 89,8\%, contra no máximo 71,1\% dos métodos tradicionais.
 
-    A expectativa inicial era que filtros de realce pudessem destacar a textura do osso, enquanto filtros
-    de suavização pudessem apagar detalhes úteis para a rede. Ao todo, foram avaliadas 15
-    configurações, os 14 filtros e um controle sem filtro, cada uma em 5 partições, o que totalizou
-    \stat{ntreinos} treinamentos.
+    No entanto, as imagens foram fornecidas às redes apenas normalizadas, sem nenhuma etapa de
+    filtragem. Essa é a lacuna explorada neste trabalho.
 \end{frame}
 
-% ==============================================================================
-% MÉTODO
-% ==============================================================================
-\section{Método}
+\begin{frame}{Objetivo}
+    \destaque{A aplicação de filtros clássicos de processamento de imagens\\
+    melhora a classificação feita por uma rede neural?}
 
+    \vspace{0.6em}
+    O objetivo deste trabalho é medir o efeito isolado de 14 filtros clássicos sobre a MobileNet,
+    a rede que obteve o melhor resultado com imagens T2 no estudo anterior do autor
+    \cite{nunes2025}.
+
+    Para isso, todo o processo de treinamento foi mantido igual, e a única diferença entre os
+    experimentos foi o filtro aplicado às imagens antes da rede.
+\end{frame}
+
+% =========================================================== MÉTODO
 \begin{frame}{Base de imagens}
     \begin{columns}[c]
-        \begin{column}{0.42\textwidth}
-            A base de \textcite{ramos2022} contém exames de 47 mulheres na pós-menopausa, adquiridos em um
-            equipamento de 3,0~T. Foram selecionados 200 corpos vertebrais sem fratura: 100 de pacientes
-            que tiveram fratura por fragilidade e 100 de pacientes que não tiveram.
+        \begin{column}{0.40\textwidth}
+            Foram utilizadas 1.200 imagens T2 de 200 vértebras, com 6 fatias por vértebra.
+            Metade pertence a pacientes com fratura por fragilidade e metade a pacientes sem
+            fratura.
 
-            De cada corpo vertebral foram extraídas 6 fatias, o que resulta em 1.200 imagens T2. As
-            regiões de interesse já vêm segmentadas, com o fundo zerado, e têm tamanho variável, em torno
-            de 68 por 60 pixels.
+            As regiões de interesse já vêm recortadas, com o fundo zerado.
         \end{column}
-        \begin{column}{0.56\textwidth}
+        \begin{column}{0.58\textwidth}
             \centering
             \includegraphics[width=\textwidth]{exemplos_base.pdf}
-            \fonte{base de \textcite{ramos2022}.}
         \end{column}
     \end{columns}
 \end{frame}
 
-\begin{frame}{Os filtros avaliados}
+\begin{frame}{Técnicas de processamento de imagens avaliadas}
     \begin{columns}[c]
-        \begin{column}{0.44\textwidth}
+        \begin{column}{0.46\textwidth}
             \small
-            Os 14 filtros foram escolhidos entre as técnicas estudadas na disciplina
-            \cite{gonzalez2010} e divididos em quatro famílias. A \textcolor{suav}{\textbf{suavização}}
-            inclui os filtros da média, gaussiano e da mediana. As
-            \textcolor{intens}{\textbf{transformações de intensidade}} incluem a logarítmica, a de
-            potência e o alargamento de contraste.
+            Os filtros foram escolhidos entre as técnicas estudadas na disciplina
+            \cite{gonzalez2010} e organizados em quatro famílias:
 
-            As \textcolor{hist}{\textbf{operações de histograma}} incluem a equalização, a expansão e o
-            contraste adaptativo. O \textcolor{agu!85!black}{\textbf{aguçamento}} inclui o Laplaciano, o
-            high-boost e os operadores de Sobel, Roberts e Kirsch. Cada filtro recebeu uma única
-            configuração, definida antes de qualquer treino. A figura mostra o efeito de cada um em uma
-            mesma vértebra.
+            \textbf{Suavização} (média, gaussiano e mediana): reduz ruído, mas também detalhes finos.
+
+            \textbf{Transformações de intensidade} (logarítmica, potência e alargamento): alteram o
+            brilho e o contraste de cada pixel.
+
+            \textbf{Operações de histograma} (equalização, expansão e contraste adaptativo):
+            redistribuem os níveis de cinza.
+
+            \textbf{Aguçamento} (Laplaciano, high-boost, Sobel, Roberts e Kirsch): realça bordas e
+            detalhes.
         \end{column}
-        \begin{column}{0.54\textwidth}
+        \begin{column}{0.52\textwidth}
             \centering
             \includegraphics[width=\textwidth]{grade_compacta.pdf}
         \end{column}
     \end{columns}
 \end{frame}
 
-\begin{frame}{As técnicas de processamento de imagens}
-    \scriptsize
-    \begin{columns}[T]
-        \begin{column}{0.49\textwidth}
-            \begin{block}{Suavização \hfill \tiny filtragem espacial}
-                Atenua altas frequências (ruído e detalhes finos).\\
-                \textbf{Média} 3$\times$3 e \textbf{gaussiano} 5$\times$5, $\sigma=1$: convolução com
-                máscara de pesos positivos.\\
-                \textbf{Mediana} 3$\times$3: não linear, preserva melhor as bordas.
-            \end{block}
-            \begin{block}{Transformações de intensidade \hfill \tiny pixel a pixel, $s = T(r)$}
-                \textbf{Logarítmica}: $s = c\log(1+r)$, clareia os tons escuros.\\
-                \textbf{Potência}: $s = c\,r^{\gamma}$, $\gamma = 1{,}5$, escurece os tons médios.\\
-                \textbf{Alargamento}: função linear por partes que aumenta o contraste entre
-                $3L/8$ e $5L/8$.
-            \end{block}
-        \end{column}
-        \begin{column}{0.49\textwidth}
-            \begin{block}{Histograma e contraste local}
-                \textbf{Equalização}: torna o histograma aproximadamente uniforme.\\
-                \textbf{Expansão}: estica a faixa ocupada para [0, 255].\\
-                \textbf{Contraste adaptativo} (janela 7$\times$7):
-                $g = \mu_{xy} + \dfrac{c}{\sigma_{xy}}\,(f-\mu_{xy})$.
-            \end{block}
-            \begin{block}{Aguçamento \hfill \tiny imagem + realce}
-                \textbf{Laplaciano}: $g = f + \nabla^2 f$ (2ª derivada).\\
-                \textbf{High-boost}: $g = f + k\,(f - \bar f)$, $k=2$.\\
-                \textbf{Sobel, Roberts e Kirsch} (gradiente e bússola):
-                $g = f + 0{,}5\cdot\text{resposta normalizada}$.
-            \end{block}
-        \end{column}
-    \end{columns}
-    \vspace{2pt}
-    \centering Definições de \textcite{gonzalez2010}; os filtros foram implementados à mão na disciplina
-    e reescritos de forma vetorizada (OpenCV, NumPy, SciPy).
-\end{frame}
-
-\begin{frame}{Como os filtros foram aplicados}
+\begin{frame}{Aplicação dos filtros e protocolo experimental}
     \centering
-    \begin{tikzpicture}[font=\scriptsize, node distance=4mm,
-        bl/.style={draw, rounded corners, fill=azul!12, draw=azul!70!black, align=center,
-                   minimum height=1.15cm, text width=1.75cm, inner sep=2pt}]
-        \node[bl] (a) {ROI T2\\original};
-        \node[bl, right=of a] (b) {Preencher\\o fundo};
-        \node[bl, right=of b, fill=verm!15, draw=verm!70!black] (c) {\textbf{Filtro}\\(ponto flutuante)};
-        \node[bl, right=of c] (d) {Zerar o fundo\\e cortar\\em [0, 255]};
-        \node[bl, right=of d] (e) {Redimensionar\\para 128$\times$128};
-        \node[bl, right=of e, fill=verde!15, draw=verde!70!black] (f) {\textbf{MobileNet}};
-        \foreach \u/\v in {a/b, b/c, c/d, d/e, e/f} \draw[-Latex, thick] (\u) -- (\v);
+    \begin{tikzpicture}[node distance=5mm]
+        \node[bl] (a) {Imagem\\original};
+        \node[bl, right=of a, fill=verm!12, draw=verm!70!black] (b) {\textbf{Filtro}};
+        \node[bl, right=of b] (c) {Redimensiona\-mento\\para 128$\times$128};
+        \node[bl, right=of c, fill=verde!12, draw=verde!70!black] (d) {\textbf{MobileNet}};
+        \node[bl, right=of d] (e) {Com ou sem\\fratura};
+        \foreach \u/\v in {a/b, b/c, c/d, d/e} \draw[-Latex, thick] (\u) -- (\v);
     \end{tikzpicture}
 
     \raggedright
-    Cada filtro é aplicado à imagem no tamanho original, antes do redimensionamento usado pela rede, e
-    todo o cálculo é feito em ponto flutuante. Antes de filtrar, o fundo é preenchido com o valor do pixel
-    da vértebra mais próximo e, depois, volta a ser zerado. Isso impede que o contorno da segmentação
-    apareça como uma borda artificial na imagem.
+    Cada filtro é aplicado à imagem original, com cuidados para não criar bordas artificiais no
+    contorno da vértebra. Em seguida, a imagem é classificada pela MobileNet, pré-treinada na
+    ImageNet \cite{howard2017}.
 
-    As operações de histograma consideram apenas os pixels da vértebra. Nos operadores de borda, a rede
-    recebe a imagem aguçada, isto é, a imagem original somada ao realce, e não apenas o mapa de bordas.
-\end{frame}
-
-\begin{frame}{Protocolo experimental}
-    \small
-    \begin{columns}[T]
-        \begin{column}{0.49\textwidth}
-            \begin{block}{Modelo}
-                Foi usada a MobileNet com pesos pré-treinados na ImageNet \cite{howard2017,deng2009},
-                com os mesmos hiperparâmetros do trabalho anterior. O treino vai até 60 épocas e é
-                interrompido quando a acurácia de validação deixa de melhorar.
-            \end{block}
-        \end{column}
-        \begin{column}{0.49\textwidth}
-            \begin{block}{Validação}
-                A validação cruzada tem 5 partições separadas por corpo vertebral, de modo que fatias de um
-                mesmo corpo nunca ficam no treino e no teste ao mesmo tempo. As partições e as sementes
-                são as mesmas para todos os filtros.
-            \end{block}
-        \end{column}
-    \end{columns}
-    \begin{block}{Análise estatística}
-        Cada filtro foi comparado ao controle pelo teste de DeLong, para a AUC, e pelo teste de McNemar,
-        para a acurácia, com correção de Holm para comparações múltiplas \cite{delong1988,holm1979}. Como
-        as 6 fatias de um corpo vertebral são correlacionadas, os testes também foram feitos por corpo
-        vertebral. Os \stat{ntreinos} treinos foram executados no Google Colab, em GPU \stat{gpu}.
-    \end{block}
+    Foram avaliadas 15 configurações (14 filtros e um controle sem filtro), cada uma em validação
+    cruzada de 5 partições, totalizando \stat{ntreinos} treinamentos. As partições foram separadas
+    por vértebra, para que fatias da mesma vértebra não aparecessem no treino e no teste.
 \end{frame}
 
 \begin{frame}{Arquitetura da solução e tecnologias}
     \centering
-    \begin{tikzpicture}[font=\scriptsize, node distance=3mm and 5mm,
-        bl/.style={draw, rounded corners, fill=azul!10, draw=azul!70!black, align=center,
-                   minimum height=1.25cm, text width=2.3cm, inner sep=2pt},
-        gp/.style={draw, rounded corners, fill=verde!12, draw=verde!70!black, align=center,
-                   minimum height=1.25cm, text width=2.3cm, inner sep=2pt},
-        ar/.style={font=\tiny, text=gray, align=center}]
-        \node[bl] (a) {\texttt{filtros.yaml}\\filtros e\\parâmetros};
-        \node[bl, right=of a] (b) {\texttt{gerar\_bases.py}\\\texttt{src/filtros.py}\\15 bases + SHA-256};
-        \node[bl, right=of b] (c) {\texttt{empacotar\_colab.py}\\pacote ZIP};
-        \node[gp, right=of c] (d) {\texttt{run\_all.py}\\MobileNet no Colab\\(retomável)};
-        \node[bl, right=of d] (e) {\texttt{analisar.py}\\tabelas, figuras,\\estatística};
+    \begin{tikzpicture}[node distance=5mm]
+        \node[bl] (a) {Configuração\\dos filtros\\(YAML)};
+        \node[bl, right=of a] (b) {Biblioteca\\de filtros\\(OpenCV)};
+        \node[bl, right=of b] (c) {15 bases\\filtradas};
+        \node[bl, right=of c, fill=verde!12, draw=verde!70!black] (d) {Treinamento\\no Google Colab\\(GPU)};
+        \node[bl, right=of d] (e) {Análise\\estatística\\e figuras};
         \foreach \u/\v in {a/b, b/c, c/d, d/e} \draw[-Latex, thick] (\u) -- (\v);
-        \node[ar, below=1mm of b] {local (Docker)};
-        \node[ar, below=1mm of d] {Google Colab, GPU \stat{gpu}};
-        \node[ar, below=1mm of e] {local (Docker)};
     \end{tikzpicture}
 
-    \raggedright\small
-    A solução é um \emph{framework} em Python. A biblioteca \texttt{src/filtros.py} implementa os 14
-    filtros (cada um é uma função com parâmetros nomeados), e os módulos de dados, modelo, treino,
-    métricas e análise reproduzem o pipeline do trabalho anterior. Os experimentos são declarados em um
-    arquivo YAML, e cada etapa é um script.
+    \raggedright
+    A solução foi desenvolvida como um \emph{framework} em Python. Os filtros usam OpenCV, NumPy e
+    SciPy; a rede neural usa TensorFlow e Keras; a análise usa scikit-learn e matplotlib.
 
-    \textbf{Tecnologias:} OpenCV, NumPy e SciPy nos filtros; TensorFlow \stat{tf} e Keras na
-    MobileNet; scikit-learn, SciPy e matplotlib na análise; pytest nos testes; Docker para rodar tudo
-    localmente sem instalar Python na máquina; Google Colab para os treinos; \LaTeX{} no artigo e nos
-    slides. Todos os números deste material são gerados por script.
+    Os treinamentos foram executados no Google Colab, em \stat{tempototalmin} minutos, e as demais
+    etapas rodam em Docker. O código está disponível em
+    \texttt{github.com/alamo-unir/pdi-filtros-fraturas}.
 \end{frame}
 
-\begin{frame}[fragile]{Demonstração prática}
-    \begin{columns}[T]
-        \begin{column}{0.36\textwidth}
-            \scriptsize
-            Roteiro da demonstração, no terminal:
-
-            \textbf{1.} Testes da biblioteca de filtros:
-\begin{verbatim}
-docker compose run --rm exp pytest
-\end{verbatim}
-            \textbf{2.} Variar um parâmetro e ver o efeito:
-\begin{verbatim}
-docker compose run --rm exp python
-  scripts/demo_parametros.py
-  --filtro gaussiano --param sigma
-  --valores 0.5 1 2 3
-\end{verbatim}
-            \textbf{3.} Grade dos 15 experimentos:
-\begin{verbatim}
-docker compose run --rm exp python
-  scripts/grade_visual.py
-\end{verbatim}
-            \textbf{4.} Tabelas e figuras a partir dos 75 treinos:
-\begin{verbatim}
-docker compose run --rm exp python
-  scripts/analisar.py
-\end{verbatim}
-        \end{column}
-        \begin{column}{0.62\textwidth}
-            \centering
-            \includegraphics[width=\textwidth]{demo_gaussiano_sigma.pdf}
-
-            \scriptsize\raggedright
-            Saída do passo 2: a mesma ROI com o filtro gaussiano para quatro valores de $\sigma$, com o
-            histograma dos pixels da vértebra. Quanto maior o $\sigma$, mais a textura fina some.
-        \end{column}
-    \end{columns}
-\end{frame}
-
-\begin{frame}{Influência dos parâmetros}
-    \begin{columns}[c]
-        \begin{column}{0.46\textwidth}
-            \small
-            Cada filtro foi treinado em uma única configuração, mas os parâmetros foram examinados nas
-            imagens antes dos treinos. Duas escolhas foram decisivas:
-
-            \textbf{Contraste adaptativo:} com $c=1$, como na disciplina, o contraste local seria
-            multiplicado por cerca de 0,05 e a imagem ficaria achatada. Com $c$ igual ao desvio-padrão
-            da ROI, o contraste local é normalizado pelo global.
-
-            \textbf{Sobel:} sem dividir o gradiente por 4, 15,3\% dos pixels saturavam em 255; com a
-            normalização, \stat{corte-sobel}\%.
-
-            O quanto um filtro muda a imagem não prevê o efeito na rede: a suavização muda só
-            \stat{dabs-mediana} a \stat{dabs-gaussiano} níveis de cinza e é a que mais piora; gama e
-            equalização mudam mais de 30 níveis sem efeito significativo.
-        \end{column}
-        \begin{column}{0.52\textwidth}
-            \centering
-            \includegraphics[width=\textwidth]{demo_gamma_gama.pdf}
-
-            \scriptsize\raggedright
-            Transformação de potência com quatro valores de $\gamma$: $\gamma<1$ clareia e
-            $\gamma>1$ escurece os tons médios; $\gamma = 1$ devolve a imagem original.
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ==============================================================================
-% RESULTADOS
-% ==============================================================================
-\section{Resultados}
-
-\begin{frame}{Reprodução do controle}
-    \begin{columns}[c]
-        \begin{column}{0.47\textwidth}
-            \small
-            Antes de avaliar os filtros, o controle sem filtro foi treinado novamente. Ele obteve AUC de
-            \res{controle}{auc}\% e acurácia de \res{controle}{acc}\%, valores cerca de 4 pontos
-            percentuais abaixo do trabalho anterior.
-
-            O gráfico mostra que a diferença vem de duas partições em que a parada antecipada interrompeu
-            o treino logo nas primeiras épocas. Em uma delas, o modelo guardado foi o da primeira época,
-            que classificou quase todas as imagens como uma só classe.
-
-            Esse comportamento, chamado aqui de \alert{partição degenerada}, ocorreu em
-            \stat{ndegenerados} dos \stat{ntreinos} treinos e é a principal fonte de variação dos
-            resultados.
-        \end{column}
-        \begin{column}{0.51\textwidth}
-            \centering
-            \begin{tikzpicture}
-                \begin{axis}[pdi, width=7.4cm, height=6.0cm, xmin=0.4, xmax=5.6, ymin=50, ymax=90,
-                    xtick={1,2,3,4,5}, xlabel={Partição}, ylabel={AUC (\%)}, ymajorgrids]
-                    \pdiplotscontrole
-                    \draw[dashed, thick, verm] (axis cs:0.4,77.6) -- (axis cs:5.6,77.6)
-                        node[pos=0.5, above, font=\tiny] {trabalho anterior: 77,6};
-                    \draw[dotted, thick, ctrl] (axis cs:0.4,\pdimediacontroleauc) -- (axis cs:5.6,\pdimediacontroleauc)
-                        node[pos=0.5, below, font=\tiny] {média: \res{controle}{auc}};
-                \end{axis}
-            \end{tikzpicture}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-\begin{frame}{AUC por filtro}
-    \begin{columns}[c]
-        \begin{column}{0.63\textwidth}
-            \centering
-            \begin{tikzpicture}
-                \begin{axis}[pdi, width=9.2cm, height=7.0cm, xmin=48, xmax=88, ymin=-0.7, ymax=\pdiymaxauc,
-                    xlabel={AUC (\%)}, ytick={0,...,14}, yticklabels/.expand once=\pdirotulosauc,
-                    y tick label style={font=\tiny}, x tick label style={font=\tiny}, xmajorgrids,
-                    legend style={font=\tiny, at={(0.5,-0.16)}, anchor=north, draw=none, legend columns=4,
-                                  /tikz/every even column/.append style={column sep=5pt}},
-                    legend cell align=left,
-                    legend entries={partição, degenerada, controle, suavização, intensidade,
-                                    histograma, aguçamento}]
-                    \pdiplotsauc
-                    \draw[dashed, ctrl] (axis cs:\pdimediacontroleauc,-0.7) -- (axis cs:\pdimediacontroleauc,\pdiymaxauc);
-                \end{axis}
-            \end{tikzpicture}
-        \end{column}
-        \begin{column}{0.33\textwidth}
-            \small
-            O gráfico mostra a AUC média de cada filtro, com o desvio-padrão e o resultado de cada
-            partição. A linha tracejada marca a média do controle.
-
-            Os três filtros de suavização ficaram abaixo do controle. O gaussiano teve a maior queda:
-            sua AUC média ficou em \res{gaussiano}{auc}\%, contra \res{controle}{auc}\% do controle.
-
-            O aguçamento Laplaciano teve a maior AUC média, \res{laplaciano}{auc}\%, mas a diferença para
-            o controle está dentro da variação entre as partições.
-        \end{column}
-    \end{columns}
-\end{frame}
-
-\begin{frame}{Testes estatísticos}
-    \begin{columns}[c]
-        \begin{column}{0.44\textwidth}
-            \small
-            Na análise por corpo vertebral, que é a mais conservadora, apenas os filtros gaussiano e da
-            mediana reduziram a AUC de forma significativa, com $p$ igual a
-            \stat{pdelongholmvert-gaussiano} e \stat{pdelongholmvert-mediana} após a correção de Holm.
-            Os filtros da média e da mediana também reduziram a acurácia de forma significativa.
-
-            Nenhum filtro melhorou o resultado de forma significativa. O Laplaciano, que teve a maior AUC
-            média, obteve $p$ ajustado de \stat{pdelongholm-laplaciano}. O teste de Friedman também não
-            indicou diferença global entre as 15 configurações ($p$ = \stat{friedmanp-auc}).
-        \end{column}
-        \begin{column}{0.54\textwidth}
-            \centering
-            \includegraphics[width=\textwidth]{diferenca_critica_auc_slides.pdf}
-
-            \scriptsize Postos médios de AUC (1 = melhor). A barra horizontal une os filtros que não
-            diferem de forma significativa entre si.
-        \end{column}
-    \end{columns}
-\end{frame}
-
-\begin{frame}{Curvas ROC}
+\begin{frame}{Demonstração prática}
     \centering
-    \includegraphics[height=0.66\textheight]{roc_melhores_piores.pdf}
+    \includegraphics[width=0.88\textwidth]{demo_gaussiano_sigma.pdf}
 
-    \raggedright\small
-    As curvas ROC reúnem as predições das 1.200 imagens, cada uma feita pelo modelo em que ela estava no
-    teste. As curvas dos três melhores filtros praticamente coincidem com a do controle, enquanto as dos
-    três piores ficam abaixo dela em quase toda a faixa.
+    \raggedright
+    A ferramenta permite aplicar qualquer filtro e variar seus parâmetros. No exemplo, o filtro
+    gaussiano foi aplicado com valores crescentes de $\sigma$: quanto maior o valor, mais a textura
+    da vértebra é suavizada, como mostram as imagens e seus histogramas.
 \end{frame}
 
-% ==============================================================================
-% FECHAMENTO
-% ==============================================================================
-\section{Fechamento}
+% =========================================================== RESULTADOS
+\begin{frame}{Resultados por filtro}
+    \begin{columns}[c]
+        \begin{column}{0.60\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{auc_acuracia_por_filtro.pdf}
+        \end{column}
+        \begin{column}{0.38\textwidth}
+            \small
+            O gráfico apresenta a AUC e a acurácia de cada filtro. A linha tracejada indica o
+            desempenho sem filtro.
 
-\begin{frame}{Discussão}
-    O resultado mais consistente é negativo para a suavização. Os filtros gaussiano e da mediana atenuam
-    variações de intensidade de poucos pixels dentro do corpo vertebral, e a queda de desempenho reforça a
-    hipótese de \textcite{ramos2022} de que a rede depende dessas relações finas de nível de cinza.
+            Os filtros de suavização, em azul, ficaram abaixo do controle. Os filtros de aguçamento e
+            de contraste ficaram próximos ou um pouco acima dele.
+        \end{column}
+    \end{columns}
+\end{frame}
 
-    Os ganhos dos demais filtros foram pequenos e não significativos. Isso é em parte esperado, porque um
-    filtro linear fixo pode ser aprendido pelas primeiras camadas da rede durante o treino, enquanto a
-    informação removida pela suavização não pode ser recuperada.
+\begin{frame}{Principais resultados}
+    Sem filtro, a rede obteve AUC de \res{controle}{auc}\%. A maior queda ocorreu com o filtro
+    gaussiano, que reduziu a AUC para \res{gaussiano}{auc}\%. Essa queda, assim como a do filtro da
+    mediana, foi estatisticamente significativa.
 
-    Por fim, sete filtros de realce de contraste e de aguçamento não tiveram nenhuma partição degenerada e
-    apresentaram menor variação que o controle. Isso sugere que eles podem tornar o treino mais estável,
-    mas, com apenas 5 partições, essa observação ainda é uma hipótese.
+    O aguçamento Laplaciano obteve a maior AUC média, \res{laplaciano}{auc}\%, mas a diferença em
+    relação ao controle não foi significativa. Nenhum filtro melhorou a classificação de forma
+    comprovada.
+
+    \destaque{A suavização remove detalhes finos da textura óssea,\\
+    e esses detalhes são importantes para a rede.}
 \end{frame}
 
 \begin{frame}{Limitações e trabalhos futuros}
-    \small
-    \begin{alertblock}{Limitações}
-        Cada configuração foi treinada com uma única semente, e uma única partição degenerada pode alterar
-        a AUC média em 3 a 4 pontos percentuais. Além disso, o modelo final é escolhido na própria partição
-        de avaliação, como no trabalho anterior, o que deixa as métricas levemente otimistas, embora o viés
-        seja o mesmo para todos os filtros. Foram avaliadas apenas a ponderação T2 e uma configuração por
-        filtro.
-    \end{alertblock}
-    \begin{block}{Trabalhos futuros}
-        Como continuidade, propõe-se repetir os experimentos com várias sementes e com uma validação
-        interna separada do teste. Também se propõe avaliar as ponderações T1 e T1+T2, variar os parâmetros
-        dos filtros, usar as imagens filtradas como canais adicionais da entrada da rede e oferecer
-        uma interface gráfica para experimentar os filtros.
-    \end{block}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Limitações}
+                Cada configuração foi treinada com uma única semente, e a variação entre treinos é da
+                mesma ordem das diferenças observadas. Além disso, foram avaliadas apenas imagens T2
+                e uma configuração por filtro.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Trabalhos futuros}
+                Repetir os experimentos com várias sementes, avaliar as ponderações T1 e T1+T2,
+                variar os parâmetros dos filtros e desenvolver uma interface gráfica para
+                experimentação.
+            \end{block}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}{Conclusão}
-    Com o pipeline da MobileNet mantido fixo, nenhum dos 14 filtros clássicos avaliados melhorou de forma
-    significativa a classificação de pacientes com e sem fratura por fragilidade em imagens T2.
+    Este trabalho avaliou 14 filtros clássicos de processamento de imagens como etapa anterior à
+    classificação de vértebras por uma rede neural.
 
-    A suavização gaussiana e pela mediana piorou o desempenho de forma significativa, o que indica que a
-    textura fina da vértebra é relevante para a rede. O aguçamento e o realce de contraste local
-    produziram ganhos pequenos, que ficaram dentro da variação entre os treinos.
-
-    \begin{block}{}
-        \centering Para esta rede, filtrar as imagens antes do treino não trouxe ganho,\\ e suavizá-las
-        prejudicou a classificação.
-    \end{block}
+    Nenhum filtro trouxe melhora significativa, e a suavização gaussiana e pela mediana prejudicou
+    o desempenho. Isso indica que a rede depende dos detalhes finos da textura óssea e que esses
+    detalhes devem ser preservados no pré-processamento.
 \end{frame}
 
-\begin{frame}[allowframebreaks]{Referências}
+\begin{frame}{Referências}
+    \nocite{gonzalez2010,howard2017,nunes2025,ramos2022,borgstrom2020}
     \printbibliography[heading=none]
 \end{frame}
 
 \begin{frame}
-    \vfill
-    \centering
-    \begin{beamercolorbox}[sep=14pt,center,rounded=true,shadow=true]{title}
-        \usebeamerfont{title}Obrigado!\par\vspace{4pt}
-    \end{beamercolorbox}
+    \centering\vfill
+    \destaque{\Large Obrigado!}
     \vspace{0.6cm}
 
     Álamo Dantas Azevedo Nunes
