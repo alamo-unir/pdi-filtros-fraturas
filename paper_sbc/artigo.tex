@@ -1,0 +1,299 @@
+% Artigo final — Processamento de Imagens (UNIR, 2026) — modelo SBC (máx. 6 páginas com referências)
+% Compilar (na raiz do projeto):
+%   docker compose run --rm latex latexmk -pdf -cd paper_sbc/artigo.tex
+% Todos os números de resultados vêm de ../results/tabelas/numeros.tex (gerado por
+% scripts/analisar.py); a tabela de resultados, de ../results/tabelas/tab_resultados.tex;
+% as figuras, de ../results/figs/.
+
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+\graphicspath{{../results/figs/}}
+\input{../results/tabelas/numeros.tex}
+
+% Link do repositório do projeto
+\newcommand{\repositorio}{\url{https://github.com/alamo-unir/pdi-filtros-fraturas}}
+
+\sloppy
+
+% Espaço em volta dos floats um pouco menor que o padrão do LaTeX (limite de 6 páginas)
+\setlength{\textfloatsep}{10pt plus 2pt minus 4pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\title{Avaliação Experimental do Impacto de Filtros de Processamento de Imagens
+na Classificação de Fraturas Ósseas Vertebrais em Ressonância Magnética}
+
+\author{Álamo Dantas Azevedo Nunes\inst{1}}
+
+\address{Bacharelado em Ciência da Computação\\
+  Fundação Universidade Federal de Rondônia (UNIR) -- Porto Velho -- RO -- Brasil
+  \email{alamodantas@gmail.com}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This work extends the approach of Ramos et al.\ (2022) for classifying vertebral bodies
+  in spine MRI by measuring the isolated effect of 14 classical image processing filters
+  applied before a MobileNet. A framework applies the filters to the segmented regions,
+  trains the network under 5-fold cross-validation grouped by vertebral body and analyses
+  the results. On T2-weighted images, no filter significantly outperformed the unfiltered
+  control, whereas Gaussian and median smoothing significantly reduced the AUC.
+\end{abstract}
+
+\begin{resumo}
+  Este trabalho estende a abordagem de Ramos et al.\ (2022) para classificar corpos
+  vertebrais em ressonância magnética, medindo o efeito isolado de 14 filtros clássicos de
+  processamento de imagens aplicados antes de uma MobileNet. Um \emph{framework} aplica os
+  filtros às regiões segmentadas, treina a rede em validação cruzada de 5 partições por
+  corpo vertebral e analisa os resultados. Em imagens T2, nenhum filtro superou o controle
+  sem filtro com significância, e as suavizações gaussiana e pela mediana reduziram a AUC.
+\end{resumo}
+
+% ======================================================================= 1
+\section{Introdução}
+
+A osteoporose predispõe a fraturas por fragilidade, causadas por impactos de baixa energia
+\cite{porter2023}, e a coluna vertebral está entre os locais mais acometidos
+\cite{borgstrom2020}. \cite{ramos2022} organizaram uma base de fatias de ressonância
+magnética (RM) lombar de corpos vertebrais \emph{sem} fratura de pacientes com e sem fratura
+por fragilidade, e mostraram que redes neurais convolucionais (CNN) superam classificadores
+tradicionais sobre atributos de textura. No projeto de iniciação científica do autor
+\cite{nunes2025}, a MobileNet com imagens ponderadas em T2 obteve o melhor resultado (AUC de
+77,6\% e acurácia de 71,6\%). Nesses trabalhos, porém, as imagens entram na rede apenas
+normalizadas, e o efeito das técnicas clássicas de processamento de imagens sobre a
+classificação não foi avaliado. Esse efeito não é óbvio: um filtro pode realçar a textura
+que a rede usa ou remover justamente essa informação.
+
+O objetivo deste trabalho é medir o efeito isolado de filtros clássicos de processamento de
+imagens na classificação de corpos vertebrais em RM T2. Para isso, (i) foram implementados
+14 filtros, de quatro famílias, adaptados a regiões de interesse (ROI) segmentadas; (ii)
+foi desenvolvido um \emph{framework} que gera as bases filtradas, treina a MobileNet com o
+pipeline do trabalho anterior mantido fixo e analisa os resultados; e (iii) cada filtro foi
+comparado ao controle sem filtro. O código e os resultados estão em \repositorio.
+
+% ======================================================================= 2
+\section{Fundamentação teórica}
+
+\subsection{A abordagem de Ramos et al.}
+
+O artigo-base \cite{ramos2022} usou exames de RM lombar (T1 e T2) de 47 mulheres na
+pós-menopausa. Os corpos vertebrais foram segmentados de forma semiautomática, o fundo foi
+removido e os níveis de cinza não nulos de cada ROI foram esticados linearmente para
+[1,~255], compensando a diferença de faixa dinâmica entre exames. Na via tradicional, os
+autores extraíram 1.666 atributos de textura (estatísticas de primeira ordem, matrizes de
+coocorrência, de comprimento de corrida e de zonas, e padrões binários locais), da imagem
+original e de versões filtradas por Laplaciano do Gaussiano e por \emph{wavelets}, e os
+classificaram com SVM, KNN, \emph{Extra Trees} e QDA. Na via profunda, usaram CNN
+pré-treinadas na ImageNet com transferência de aprendizado. As CNN foram superiores (AUC de
+83,5\% a 89,8\%, contra no máximo 71,1\%), o que os autores atribuíram a relações entre
+níveis de cinza que a rede capta e os atributos radiômicos não. O processamento de imagens
+serviu só à extração de atributos; a CNN recebeu a imagem normalizada.
+
+\subsection{Técnicas de processamento de imagens avaliadas}
+
+Os filtros (Tabela~\ref{tab:filtros}) seguem \cite{gonzalez2010} e formam quatro famílias.
+A \textbf{suavização} atenua altas frequências, isto é, ruído e também detalhes finos; a
+mediana é não linear e preserva melhor as bordas. As \textbf{transformações de intensidade}
+remapeiam cada pixel por uma função $s = T(r)$, comprimindo ou expandindo faixas de níveis
+de cinza. As \textbf{operações de histograma} redistribuem os níveis: a equalização torna o
+histograma aproximadamente uniforme, a expansão estica a faixa ocupada e o contraste
+adaptativo normaliza cada vizinhança pela média $\mu_{xy}$ e pelo desvio-padrão
+$\sigma_{xy}$ locais. O \textbf{aguçamento} soma à imagem uma resposta de alta frequência:
+a segunda derivada (Laplaciano), a diferença para a versão borrada (\emph{high-boost}) ou a
+magnitude do gradiente (Sobel, Roberts e as 8 máscaras de bússola de Kirsch).
+
+\begin{table}[t]
+\centering
+\caption{Filtros avaliados e configuração usada. $r_{\max}$: maior nível da ROI;
+$L = 255$; $\bar f_{3\times3}$: média 3$\times$3}
+\label{tab:filtros}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Família & Filtro & Configuração \\
+\midrule
+Suavização & Média; Mediana & janela 3$\times$3 \\
+ & Gaussiano & núcleo 5$\times$5, $\sigma = 1$ \\
+\midrule
+Intensidade & Logarítmica & $s = c\log(1+r)$, $c = L/\log(1+r_{\max})$ \\
+ & Potência (gama) & $s = c\,r^{\gamma}$, $\gamma = 1{,}5$, $c = L/r_{\max}^{\gamma}$ \\
+ & Alargamento de contraste & linear por partes, $(3L/8 \to L/8)$ e $(5L/8 \to 7L/8)$ \\
+\midrule
+Histograma / & Equalização; Expansão & global; mín.--máx. para [0, $L$] (só pixels da ROI) \\
+contraste local & Contraste adaptativo & $g = \mu_{xy} + (c/\sigma_{xy})(f - \mu_{xy})$, janela 7$\times$7, $c$ = desvio-padrão da ROI \\
+\midrule
+Aguçamento & Laplaciano & $g = f + \nabla^2 f$, máscara $[0,-1,0;\,-1,4,-1;\,0,-1,0]$ \\
+ & High-boost & $g = f + k\,(f - \bar f_{3\times3})$, $k = 2$ \\
+ & Sobel; Roberts & $g = f + 0{,}5\,\lVert\nabla f\rVert/4$; \ $g = f + 0{,}5\,(\lvert G_x\rvert + \lvert G_y\rvert)$ \\
+ & Kirsch & $g = f + 0{,}5\,\max_k (h_k * f)/15$, 8 máscaras de bússola \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ======================================================================= 3
+\section{Metodologia}
+
+\textbf{Base de imagens.} Foram usadas as 1.200 fatias T2 da base de \cite{ramos2022}: 200
+corpos vertebrais, 100 de pacientes com fratura por fragilidade (classe positiva) e 100 de
+pacientes sem fratura, com 6 fatias cada (RM de 3,0~T). As ROIs vêm segmentadas e
+normalizadas, com tamanho variável (de 50$\times$35 a 88$\times$76 pixels) e cerca de 45\%
+de fundo zerado.
+
+\textbf{Arquitetura da solução.} A solução é um \emph{framework} em Python com seis módulos:
+\texttt{filtros.py} (biblioteca dos 14 filtros, em OpenCV, NumPy e SciPy), \texttt{dados.py}
+(imagens e partições), \texttt{modelo.py} e \texttt{treino.py} (MobileNet em
+TensorFlow/Keras), \texttt{metricas.py} e \texttt{analise.py} (métricas e estatística). Cada
+filtro é uma função com parâmetros nomeados, e os experimentos são declarados num arquivo
+YAML, editável para testar outras configurações. Quatro scripts formam o fluxo: gerar as 15
+bases filtradas (com manifesto SHA-256), empacotá-las para o Google Colab, treinar de forma
+retomável e analisar, gerando tabelas, figuras e os números deste texto. As etapas locais
+rodam em Docker, e testes automatizados verificam filtros, partições e métricas.
+
+\textbf{Aplicação dos filtros.} Cada filtro é aplicado à ROI no tamanho original, em ponto
+flutuante e com borda refletida; só o resultado final é cortado em [0,~255], o que preserva
+as respostas negativas das derivadas. Para que o contorno da segmentação não gere bordas
+artificiais, o fundo é preenchido com o pixel da ROI mais próximo antes do filtro e zerado
+depois; as operações de histograma usam só os pixels da ROI. Nos operadores de borda, a rede
+recebe a imagem aguçada, e não o mapa de bordas. Os parâmetros foram fixados antes de
+qualquer treino, por inspeção visual.
+
+\textbf{Classificador e protocolo.} O filtro é a única variável: o pipeline do trabalho
+anterior \cite{nunes2025} é mantido fixo. Cada fatia é replicada em três canais,
+completada ou recortada para 80$\times$80, redimensionada para 128$\times$128 e dividida por
+255. A MobileNet \cite{howard2017}, baseada em convoluções separáveis em profundidade,
+recebe pesos da ImageNet, 30\% das camadas congeladas e uma
+cabeça com \emph{global average pooling}, camada densa de 128 neurônios, normalização em
+lote, \emph{dropout} de 0,1 e saída sigmoide. O treino usa SGD (taxa 0,01, momento 0,9),
+lotes de 64, até 60 épocas, parada antecipada e redução da taxa pela acurácia de validação.
+A validação cruzada tem 5 partições por corpo vertebral, sem fatias de um mesmo corpo no
+treino e no teste; como no trabalho anterior, a partição de teste também serve de validação.
+Partições e sementes são as mesmas para todos os filtros. Os \stat{ntreinos} treinos (15
+configurações $\times$ 5 partições) rodaram no Google Colab (GPU \stat{gpu}, TensorFlow
+\stat{tf}), com operações determinísticas, em \stat{tempototalmin} minutos.
+
+\textbf{Métricas e estatística.} São reportadas acurácia, precisão, sensibilidade,
+especificidade, F1 e AUC, com média e desvio-padrão nas 5 partições. A comparação global usa
+Friedman e Nemenyi \cite{demsar2006}. Cada filtro é comparado ao controle nas predições das
+1.200 fatias pelos testes de DeLong (AUC) \cite{delong1988} e McNemar exato (acurácia)
+\cite{mcnemar1947}, com correção de Holm \cite{holm1979}; como as fatias de um corpo são
+correlacionadas, os testes foram repetidos por corpo vertebral (200 amostras). Uma partição
+é \emph{degenerada} quando sensibilidade ou especificidade fica abaixo de
+\stat{limiardeg}\%, isto é, quando o modelo classifica quase tudo como uma só classe.
+
+% ======================================================================= 4
+\section{Resultados e discussões}
+
+\subsection{Imagens processadas e influência dos parâmetros}
+
+Na Figura~\ref{fig:grade}, a suavização apaga pontos de poucos pixels, a logarítmica
+clareia quase toda a ROI, o alargamento e a equalização aumentam o contraste entre regiões e
+o contraste adaptativo e o Laplaciano realçam a textura fina. A diferença
+absoluta média entre imagem filtrada e original na ROI vai de \stat{dabs-mediana} níveis de
+cinza (mediana) a \stat{dabs-log} (logarítmica) e não explica o desempenho: as suavizações
+alteram só \stat{dabs-mediana} a \stat{dabs-gaussiano} níveis e foram as que mais pioraram
+a classificação, enquanto gama, equalização e alargamento alteram de \stat{dabs-gamma} a
+\stat{dabs-alargamento} níveis sem efeito significativo. Importa \emph{qual} informação o
+filtro altera, e não quanto. A expansão alterou só \stat{dabs-expansao} níveis, pois as ROIs
+já vêm normalizadas, e funcionou como controle quase nulo.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.5\textwidth]{grade_compacta.pdf}
+\caption{Uma ROI T2 da classe positiva sem filtro e após cada filtro}
+\label{fig:grade}
+\end{figure}
+
+Cada filtro foi treinado numa única configuração, pois cada configuração adicional custa
+mais 5 treinos; a influência dos parâmetros foi examinada nas imagens, antes dos treinos, e
+duas escolhas foram decisivas. No contraste adaptativo, a constante $c = 1$ da formulação
+vista na disciplina multiplicaria o contraste local por cerca de 0,05, achatando a imagem;
+com $c$ igual ao desvio-padrão da ROI, o contraste local é normalizado pelo global. No
+Sobel, sem dividir a magnitude do gradiente por 4, 15,3\% dos pixels da ROI saturavam em
+255; com a normalização, \stat{corte-sobel}\%. Na configuração final, nenhum filtro
+saturou mais que \stat{corte-laplaciano}\% dos pixels (Laplaciano).
+
+\subsection{Reprodução do trabalho anterior e comparação dos filtros}
+
+O controle retreinado obteve AUC de \res{controle}{auc}~$\pm$~\dpres{controle}{auc}\% e
+acurácia de \res{controle}{acc}~$\pm$~\dpres{controle}{acc}\%, 3 a 4 p.p. abaixo do trabalho
+anterior, por duas partições em que a parada antecipada interrompeu o treino nas primeiras
+épocas; a mediana da AUC (\medres{controle}{auc}\%) é próxima do resultado anterior.
+Partições degeneradas ocorreram em \stat{ndegenerados} dos \stat{ntreinos} treinos e são a
+principal fonte de variação.
+
+\begin{table}[ht]
+\centering
+\caption{Desempenho por filtro (\%, média $\pm$ desvio-padrão em 5 partições). Negrito: maior
+média da coluna. Deg.: partições degeneradas}
+\label{tab:resultados}
+\resizebox{0.9\textwidth}{!}{\input{../results/tabelas/tab_resultados.tex}}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\textwidth]{auc_acuracia_por_filtro.pdf}
+\caption{AUC e acurácia por filtro: média, desvio-padrão (barra) e cada partição
+($\times$: degenerada). Tracejado: média do controle}
+\label{fig:pontos}
+\end{figure}
+
+Os três filtros de suavização reduziram a AUC e a acurácia médias (Tabela~\ref{tab:resultados}
+e Figura~\ref{fig:pontos}): gaussiano (\dres{gaussiano}{auc} p.p. de AUC), mediana
+(\dres{mediana}{auc}) e média (\dres{media}{auc}). Por fatia, a queda de AUC foi
+significativa após a correção de Holm para média, gaussiano, mediana, logarítmica e Kirsch.
+Por corpo vertebral, análise mais conservadora, permaneceram significativas as quedas de AUC
+do gaussiano ($p$~=~\stat{pdelongholmvert-gaussiano}) e da mediana
+($p$~=~\stat{pdelongholmvert-mediana}) e as de acurácia da média
+($p$~=~\stat{pmcnemarholmvert-media}) e da mediana ($p$~=~\stat{pmcnemarholmvert-mediana}).
+
+Nenhum filtro superou o controle com significância. As maiores AUC médias foram do
+Laplaciano (\res{laplaciano}{auc}\%, \dres{laplaciano}{auc} p.p.), do Roberts
+(\res{roberts}{auc}\%) e do contraste adaptativo (\res{contraste_adapt}{auc}\%), com $p$
+ajustado de \stat{pdelongholm-laplaciano}, \stat{pdelongholm-roberts} e
+\stat{pdelongholm-contraste_adapt}. O Friedman não indicou diferença global na AUC
+($p$~=~\stat{friedmanp-auc}); na acurácia ($p$~=~\stat{friedmanp-acc}), o Nemenyi não separou
+nenhum par. Gama, alargamento, expansão, contraste adaptativo, Laplaciano, Sobel e Roberts
+não tiveram partições degeneradas.
+
+O resultado mais consistente é negativo para a suavização: os filtros gaussiano e da mediana
+atenuam variações de intensidade de poucos pixels, e a queda reforça a hipótese de
+\cite{ramos2022} de que a CNN se apoia nessas relações finas de nível de cinza. Os ganhos
+dos demais filtros foram pequenos e não significativos, o que é em parte esperado: um filtro
+linear fixo pode ser aprendido pelas primeiras camadas convolucionais, ajustadas no treino,
+mas a informação removida pela suavização não pode ser recuperada.
+
+\textbf{Limitações.} Cada configuração foi treinada uma vez, e uma partição degenerada muda a
+AUC média em 3 a 4 p.p., a ordem das diferenças entre os melhores filtros e o controle. O
+\emph{checkpoint} é escolhido na partição de avaliação, o que torna as métricas absolutas
+levemente otimistas, com o mesmo viés para todos os filtros. Só T2 foi avaliada.
+
+% ======================================================================= 5
+\section{Considerações finais e trabalhos futuros}
+
+Este trabalho estendeu a abordagem de \cite{ramos2022} com um \emph{framework} que avalia,
+de forma reprodutível, 14 filtros clássicos como pré-processamento de uma MobileNet em RM
+T2. Nenhum filtro melhorou a classificação de forma significativa, e a suavização gaussiana
+e pela mediana a piorou, indicando que a textura fina da ROI é relevante para a rede. Como
+trabalhos futuros, propõem-se repetir os experimentos com várias sementes e
+validação interna separada do teste, avaliar T1 e T1+T2, variar os parâmetros dos filtros,
+usar as imagens filtradas como canais adicionais da entrada e criar uma interface gráfica
+para experimentação interativa.
+
+\bibliographystyle{sbc}
+\bibliography{refs_sbc}
+
+\end{document}

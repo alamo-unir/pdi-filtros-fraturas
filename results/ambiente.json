@@ -1,0 +1,42 @@
+[
+  {
+    "data_hora": "2026-12-06T23:30:54",
+    "versao_codigo": "v1-4bab1d56933e",
+    "tensorflow": "2.21.0",
+    "keras": "3.13.2",
+    "python": "3.13.16",
+    "gpu": "Tesla T4",
+    "determinismo_tf": true,
+    "pythonhashseed": "0"
+  },
+  {
+    "data_hora": "2026-12-06T23:32:48",
+    "versao_codigo": "v1-4bab1d56933e",
+    "tensorflow": "2.21.0",
+    "keras": "3.13.2",
+    "python": "3.13.16",
+    "gpu": "Tesla T4",
+    "determinismo_tf": true,
+    "pythonhashseed": "0"
+  },
+  {
+    "data_hora": "2026-12-06T23:42:01",
+    "versao_codigo": "v1-4bab1d56933e",
+    "tensorflow": "2.21.0",
+    "keras": "3.13.2",
+    "python": "3.13.16",
+    "gpu": "Tesla T4",
+    "determinismo_tf": true,
+    "pythonhashseed": "0"
+  },
+  {
+    "data_hora": "2026-12-06T23:51:29",
+    "versao_codigo": "v1-4bab1d56933e",
+    "tensorflow": "2.21.0",
+    "keras": "3.13.2",
+    "python": "3.13.16",
+    "gpu": "Tesla T4",
+    "determinismo_tf": true,
+    "pythonhashseed": "0"
+  }
+]

@@ -1,0 +1,87 @@
+# Os 15 experimentos (14 filtros + controle). Seção 5 do plano.
+# Uma configuração fixa por filtro, definida ANTES de qualquer treino.
+# A ordem aqui é a ordem das tabelas e figuras.
+
+experimentos:
+  - id: controle
+    nome: Sem filtro
+    categoria: controle
+    params: {}
+
+  - id: media
+    nome: Média
+    categoria: suavizacao
+    params: {tamanho: 3}
+
+  - id: gaussiano
+    nome: Gaussiano
+    categoria: suavizacao
+    params: {tamanho: 5, sigma: 1.0}
+
+  - id: mediana
+    nome: Mediana
+    categoria: suavizacao
+    params: {tamanho: 3}
+
+  - id: log
+    nome: Logarítmica
+    categoria: intensidade
+    params: {}
+
+  - id: gamma
+    nome: Potência (gama)
+    categoria: intensidade
+    params: {gama: 1.5}
+
+  - id: alargamento
+    nome: Alargamento de contraste
+    categoria: intensidade
+    params: {}
+
+  - id: equalizacao
+    nome: Equalização de histograma
+    categoria: histograma
+    params: {}
+
+  - id: expansao
+    nome: Expansão de histograma
+    categoria: histograma
+    params: {}
+
+  - id: contraste_adapt
+    nome: Contraste adaptativo
+    categoria: histograma
+    params: {n: 7}
+
+  - id: laplaciano
+    nome: Aguçamento Laplaciano
+    categoria: agucamento
+    params: {}
+
+  - id: highboost
+    nome: High-boost
+    categoria: agucamento
+    params: {k: 2.0}
+
+  - id: sobel
+    nome: Sobel (aguçado)
+    categoria: agucamento
+    params: {peso: 0.5}
+
+  - id: roberts
+    nome: Roberts (aguçado)
+    categoria: agucamento
+    params: {peso: 0.5}
+
+  - id: kirsch
+    nome: Kirsch (aguçado)
+    categoria: agucamento
+    params: {peso: 0.5}
+
+# Nomes das categorias para tabelas e figuras
+categorias:
+  controle: Controle
+  suavizacao: Suavização
+  intensidade: Transformação de intensidade
+  histograma: Histograma / contraste local
+  agucamento: Aguçamento

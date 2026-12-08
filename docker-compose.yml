@@ -1,0 +1,24 @@
+# Uso (sempre com --rm, os containers são descartados ao final):
+#   docker compose run --rm exp pytest
+#   docker compose run --rm exp python scripts/grade_visual.py
+#   docker compose run --rm latex latexmk -pdf artigo.tex   (a partir de paper/ ou slides/)
+#
+# A pasta do projeto é montada em /work; nada é instalado no Windows.
+
+services:
+  exp:
+    build:
+      context: ./docker          # contexto mínimo: só o Dockerfile e o requirements.txt
+      dockerfile: Dockerfile.exp
+    image: pdi-filtros-exp:1.0
+    volumes:
+      - .:/work
+    working_dir: /work
+    environment:
+      PYTHONPATH: /work
+
+  latex:
+    image: texlive/texlive:latest  # TeX Live completo (abntex2, biblatex-abnt, biber, latexmk)
+    volumes:
+      - .:/work
+    working_dir: /work

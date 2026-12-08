@@ -1,0 +1,4 @@
+# Só o que o Colab possa não ter. NÃO incluir tensorflow/keras (o Colab já traz).
+# numpy, pandas, scikit-learn, pillow e pyyaml já vêm no Colab; pyyaml fica listado
+# para o arquivo não ficar vazio (o pip recusa um requirements sem nenhum pacote).
+pyyaml

@@ -1,0 +1,29 @@
+\begin{tabular}{lccccccc}
+\toprule
+Filtro & AUC & Acurácia & Precisão & Sensibilidade & Especificidade & F1 & Deg.\\
+\midrule
+\textbf{Sem filtro} & 73,6 $\pm$ 9,2 & 68,2 $\pm$ 7,6 & 66,0 $\pm$ 7,7 & 80,2 $\pm$ 8,1 & 54,7 $\pm$ 25,1 & \textbf{71,9} $\pm$ 2,8 & 1\\
+\midrule
+\multicolumn{8}{l}{\textit{Suavização}}\\
+\quad Média & 70,5 $\pm$ 7,1 & 63,8 $\pm$ 7,5 & 61,0 $\pm$ 6,0 & 82,4 $\pm$ 10,3 & 43,5 $\pm$ 26,8 & 69,6 $\pm$ 3,4 & 1\\
+\quad Gaussiano & 66,0 $\pm$ 7,0 & 59,8 $\pm$ 10,0 & 60,7 $\pm$ 11,8 & 79,9 $\pm$ 18,9 & 41,2 $\pm$ 37,6 & 66,5 $\pm$ 1,2 & 2\\
+\quad Mediana & 69,4 $\pm$ 3,1 & 59,1 $\pm$ 9,7 & 58,1 $\pm$ 9,2 & 84,7 $\pm$ 14,2 & 34,0 $\pm$ 31,1 & 67,5 $\pm$ 3,3 & 2\\
+\midrule
+\multicolumn{8}{l}{\textit{Transformação de intensidade}}\\
+\quad Logarítmica & 69,6 $\pm$ 7,4 & 63,3 $\pm$ 9,7 & 63,9 $\pm$ 12,2 & 75,0 $\pm$ 14,2 & 51,8 $\pm$ 30,3 & 67,4 $\pm$ 4,1 & 1\\
+\quad Potência (gama) & 75,3 $\pm$ 7,1 & 69,0 $\pm$ 4,4 & 66,5 $\pm$ 5,5 & 76,7 $\pm$ 10,8 & 61,8 $\pm$ 4,9 & 70,9 $\pm$ 5,9 & 0\\
+\quad Alargamento de contraste & 74,0 $\pm$ 3,1 & 68,6 $\pm$ 3,0 & 69,9 $\pm$ 8,1 & 67,8 $\pm$ 6,7 & 70,1 $\pm$ 10,3 & 68,2 $\pm$ 2,3 & 0\\
+\midrule
+\multicolumn{8}{l}{\textit{Histograma / contraste local}}\\
+\quad Equalização de histograma & 74,3 $\pm$ 8,8 & 67,9 $\pm$ 8,3 & 68,6 $\pm$ 12,8 & 76,9 $\pm$ 14,2 & 59,9 $\pm$ 29,6 & 70,6 $\pm$ 3,5 & 1\\
+\quad Expansão de histograma & 73,9 $\pm$ 6,2 & 68,5 $\pm$ 4,3 & 67,6 $\pm$ 6,3 & 71,6 $\pm$ 6,3 & 65,3 $\pm$ 9,2 & 69,3 $\pm$ 4,4 & 0\\
+\quad Contraste adaptativo & 76,2 $\pm$ 3,5 & 69,0 $\pm$ 5,5 & 67,8 $\pm$ 6,2 & 76,3 $\pm$ 13,0 & 60,2 $\pm$ 22,6 & 70,9 $\pm$ 4,0 & 0\\
+\midrule
+\multicolumn{8}{l}{\textit{Aguçamento}}\\
+\quad Aguçamento Laplaciano & \textbf{77,3} $\pm$ 2,3 & 70,6 $\pm$ 3,8 & \textbf{74,1} $\pm$ 9,2 & 66,7 $\pm$ 10,1 & \textbf{75,4} $\pm$ 12,6 & 69,2 $\pm$ 3,1 & 0\\
+\quad High-boost & 72,3 $\pm$ 12,5 & 68,4 $\pm$ 9,9 & 69,4 $\pm$ 11,3 & 75,9 $\pm$ 13,6 & 60,8 $\pm$ 33,3 & 70,9 $\pm$ 3,0 & 1\\
+\quad Sobel (aguçado) & 73,0 $\pm$ 6,2 & 64,2 $\pm$ 8,3 & 62,6 $\pm$ 10,6 & 80,8 $\pm$ 9,2 & 49,2 $\pm$ 22,3 & 69,5 $\pm$ 4,1 & 0\\
+\quad Roberts (aguçado) & 76,3 $\pm$ 3,1 & \textbf{71,1} $\pm$ 2,1 & 70,3 $\pm$ 3,2 & 73,4 $\pm$ 3,3 & 68,7 $\pm$ 5,9 & 71,7 $\pm$ 1,1 & 0\\
+\quad Kirsch (aguçado) & 72,0 $\pm$ 4,9 & 62,1 $\pm$ 10,3 & 59,8 $\pm$ 10,1 & \textbf{87,4} $\pm$ 10,2 & 38,3 $\pm$ 25,1 & 69,9 $\pm$ 5,1 & 1\\
+\bottomrule
+\end{tabular}

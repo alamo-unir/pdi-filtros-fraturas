@@ -1,0 +1,22 @@
+\begin{tabular}{lcccccc}
+\toprule
+Filtro & $\Delta$AUC & $\Delta$Acur. & AUC OOF & $p$ DeLong & Acur. OOF & $p$ McNemar\\
+\midrule
+\textit{Sem filtro} & --- & --- & 74,5 & --- & 68,2 & ---\\
+\midrule
+Aguçamento Laplaciano & +3,7 & +2,4 & 76,4 & 0,731 & 70,6 & 0,929\\
+Roberts (aguçado) & +2,6 & +2,9 & 76,3 & 0,726 & 71,1 & 0,315\\
+Contraste adaptativo & +2,5 & +0,8 & 75,7 & 1,000 & 69,0 & 1,000\\
+Potência (gama) & +1,6 & +0,8 & 75,0 & 1,000 & 69,0 & 1,000\\
+Equalização de histograma & +0,7 & \textminus{}0,2 & 73,5 & 1,000 & 67,9 & 1,000\\
+Alargamento de contraste & +0,4 & +0,4 & 73,4 & 1,000 & 68,6 & 1,000\\
+Expansão de histograma & +0,2 & +0,3 & 73,8 & 1,000 & 68,5 & 1,000\\
+Sobel (aguçado) & \textminus{}0,7 & \textminus{}3,9 & 72,1 & 0,508 & 64,2 & 0,083\\
+High-boost & \textminus{}1,4 & +0,3 & 73,0 & 1,000 & 68,4 & 1,000\\
+Kirsch (aguçado) & \textminus{}1,6 & \textminus{}6,1 & 69,4 & 0,003 & 62,1 & < 0,001\\
+Média & \textminus{}3,2 & \textminus{}4,3 & 71,0 & 0,031 & 63,8 & 0,007\\
+Logarítmica & \textminus{}4,0 & \textminus{}4,8 & 70,0 & 0,026 & 63,3 & 0,023\\
+Mediana & \textminus{}4,2 & \textminus{}9,1 & 66,6 & < 0,001 & 59,1 & < 0,001\\
+Gaussiano & \textminus{}7,7 & \textminus{}8,3 & 66,2 & < 0,001 & 59,8 & < 0,001\\
+\bottomrule
+\end{tabular}
